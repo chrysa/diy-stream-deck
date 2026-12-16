@@ -7,7 +7,12 @@ endif
 # ─── Variables ────────────────────────────────────────────────────────────────
 PROJECT_NAME   ?= diy-stream-deck
 PYTHON         ?= python3
-PIP            ?= pip
+UV             ?= uv
+# The package is not installable yet (flat layout: legal/, standards/ and
+# diy_stream_deck/ are all discovered), so the environment carries the locked
+# dependencies only and tests import the package from the working tree.
+UV_SYNC        ?= $(UV) sync --locked --no-install-project
+RUN            ?= $(UV) run --locked --no-sync
 
 .DEFAULT_GOAL := help
 
@@ -24,57 +29,59 @@ help: ## Display this help message
 # ─── Installation ─────────────────────────────────────────────────────────────
 
 install: ## Install package dependencies
-	$(PIP) install -e "."
+	$(UV_SYNC)
 
 install-dev: ## Install package + dev dependencies
-	$(PIP) install -e ".[dev]"
+	$(UV_SYNC) --extra dev
 
 dev: install-dev ## Alias for install-dev (deprecated)
 
 pre-commit: ## Install and run pre-commit hooks
-	$(PIP) install --quiet pre-commit
-	pre-commit install
-	pre-commit run --all-files
+	$(UV) tool run pre-commit install
+	$(UV) tool run pre-commit run --all-files
 
 # ─── Quality ──────────────────────────────────────────────────────────────────
 
 lint: ## Run ruff linting
-	ruff check diy_stream_deck/ tests/
+	$(RUN) ruff check diy_stream_deck/ tests/
 
 format: ## Run ruff formatter
-	ruff format diy_stream_deck/ tests/
+	$(RUN) ruff format diy_stream_deck/ tests/
 
 format-check: ## Check formatting without modifying files
-	ruff format --check diy_stream_deck/ tests/
+	$(RUN) ruff format --check diy_stream_deck/ tests/
 
 typecheck: ## Run mypy type checking
-	mypy diy_stream_deck/
+	$(RUN) mypy diy_stream_deck/
 
 # ─── Quality gate ───────────────────────────────────────────────────────────────
 
 quality-gate-baseline: ## Record the quality-gate baseline
-	$(PYTHON) scripts/quality_gate.py baseline
+	$(RUN) python scripts/quality_gate.py baseline
 
 quality-gate-verify: ## Verify quality gates against the recorded baseline
-	$(PYTHON) scripts/quality_gate.py verify
+	$(RUN) python scripts/quality_gate.py verify
 
-ci: lint format-check typecheck test-cov ## Run the full CI gate locally
+lock-check: ## Check uv.lock is up to date with pyproject.toml
+	$(UV) lock --check
+
+ci: lock-check lint format-check typecheck test-cov ## Run the full CI gate locally
 
 
 # ─── Tests ────────────────────────────────────────────────────────────────────
 
 test: ## Run tests
-	pytest tests/ -v
+	$(RUN) pytest tests/ -v
 
 test-cov: ## Run tests with coverage report
-	pytest tests/ -v --cov=diy_stream_deck --cov-report=term-missing --cov-report=xml --cov-fail-under=85
+	$(RUN) pytest tests/ -v --cov=diy_stream_deck --cov-report=term-missing --cov-report=xml --cov-fail-under=85
 
 docker-test: ## Run tests inside Docker
 	docker build --target test -f Dockerfile.test -t diy-stream-deck-test .
 	docker run --rm diy-stream-deck-test
 
 build: clean ## Build wheel distribution package
-	$(PYTHON) -m build
+	$(UV) build
 
 # ─── Cleanup ──────────────────────────────────────────────────────────────────
 
