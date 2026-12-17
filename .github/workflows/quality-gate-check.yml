@@ -39,9 +39,14 @@ jobs:
         with:
           cache: npm
           node-version: '20'
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Install Python dependencies (uv, locked)
+        run: |
+          uv sync --locked  # pas de --no-build : evdev 1.9.3 n'a pas de wheel (sdist seulement)
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
       - name: Install dependencies
         run: |
-          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
           if [ -f package.json ]; then npm ci; fi
       - id: quality-gate
         name: Run quality gate verification
