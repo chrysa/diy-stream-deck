@@ -78,7 +78,9 @@ test-cov: ## Run tests with coverage report
 
 docker-test: ## Run tests inside Docker
 	docker build --target test -f Dockerfile.test -t diy-stream-deck-test .
-	docker run --rm diy-stream-deck-test
+	@# coverage.xml is written out even when a test fails; its container paths become the checkout paths SonarCloud reads.
+	docker run --rm -v "$(CURDIR)":/out diy-stream-deck-test \
+		sh -c 'uv run --locked --no-sync pytest tests/ -v; code=$$?; sed "s|<source>/app|<source>$(CURDIR)|" coverage.xml > /out/coverage.xml; exit $$code'
 
 build: clean ## Build wheel distribution package
 	$(UV) build
