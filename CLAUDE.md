@@ -1,3 +1,5 @@
+@AGENTS.md
+
 # CLAUDE.md — diy-stream-deck
 
 > **Claude Code**: also read `.github/copilot-instructions.md` and `.github/instructions/*.instructions.md` for code specifications.
@@ -17,7 +19,7 @@ DIY Stream Deck alternative compatible with Linux and Windows. Maps physical inp
 
 ## Key Constraints
 
-- Python 3.12+ minimum, target 3.14
+- Python 3.14+ minimum, target 3.14
 - Must run on Linux AND Windows (no Linux-only code in core; use abstraction layer)
 - `evdev` for Linux HID — `pynput` for Windows HID — imported conditionally by platform
 - Home Assistant integration is optional — never required to start
@@ -45,11 +47,17 @@ pre-commit run --all-files
 
 Project tracking: https://www.notion.so/33759293e35e812f8d14ea4ea23618cf
 
+## Documentation map
+
+Root docs (see also `README.md`, `ARCHITECTURE.md`):
+`REQUIREMENTS.md` (PROD/TECH reqs + impl matrix), `CONSTRAINTS.md`, `DECISIONS.md` (ADR log),
+`TESTING.md`, `SECURITY.md` (secret scan + design findings), `ROADMAP.md`, `GLOSSARY.md`,
+`REVIEW.md` (doc-review, contradictions, UNKNOWNs, debt).
+
 
 ## graphify
 
-- `ui-ux/SKILL.md` — UX/UI/ergonomics across ALL surfaces (web, CLI, VS Code, Discord, desktop, game, agent) + WCAG 2.1 AA + dark mode + i18n FR+EN (load when building any human-facing surface)
-
+Follow the /graphify skill.
 
 <!-- chrysa:standards:start · managed by distribute-standards.sh · DO NOT EDIT -->
 # chrysa — Transverse Standards (core)
@@ -73,6 +81,7 @@ Project tracking: https://www.notion.so/33759293e35e812f8d14ea4ea23618cf
 - Branch model — `main` is production, `develop` is the workspace
 - Merge
 - One PR per issue
+- Every PR references a Shortcut story — except in public open-source repos (DEC-V3-006), where a linked GitHub issue is enough; Shortcut stays the internal tracker
 - Issues and PRs are type-driven
 
 ### Architecture, decoupling & portability · `standards/rules/architecture.md`
@@ -110,16 +119,20 @@ Project tracking: https://www.notion.so/33759293e35e812f8d14ea4ea23618cf
 ### Documentation & session state · `standards/rules/docs.md`
 - Notion logging
 - Documentation and Notion are maintained in lockstep with the code — a change that leaves them stale is unfinished
+- Every repo ships generated context files
 - Session lifecycle (primer + memory + hindsight)
 
 ### AI agents & features · `standards/rules/agents.md`
 - Agent actions are governed
 - An AI feature is evaluated, not just shipped
 - An agent writes only where the owner owns
+- A retryable operation proves the retry has no external effects
+- A mass-mutation batch returns the explicit list of what it changed
 
 ### Security, identity & sessions · `standards/rules/security.md`
 - Per-person data implies a user account — no exceptions dressed up as simplicity
 - Identity goes through the cluster SSO first
+- Rights are resolved against the common directory (LDAP), never re-declared per service
 - A session is secured and it expires
 - Every form is a hostile input surface — validate on the server, always
 - Security scanning is a gate, not an afterthought — it runs in pre-commit and in CI
@@ -138,6 +151,14 @@ Project tracking: https://www.notion.so/33759293e35e812f8d14ea4ea23618cf
 - A cache is a correctness contract, not a sprinkle of speed
 - Quality gates
 - Error handling pattern (all automations)
+
+### Product surfaces · `standards/rules/product.md`
+- A public web surface is legally compliant, consent-respecting, and operable — before it ships
+- Setup wizard & config panel
+- A game is DRM-free and fully playable solo offline
+- Every product that is operated ships a management backoffice
+- If a user can supply a file, the product accepts an upload
+- A floating assistant where it earns its place — never as decoration
 
 ### Backend Python · `standards/rules/backend-python.md`
 - Python packaging — `pyproject.toml` is the single source of truth
@@ -166,14 +187,8 @@ Project tracking: https://www.notion.so/33759293e35e812f8d14ea4ea23618cf
 - Local dev runs the code in-container, live, in debug mode — never the production server
 - Default to dev mode when starting an app locally — any other mode only when explicitly asked
 - `.dockerignore` mandatory & exhaustive
+- Healthchecks live in the Dockerfile, and are language-agnostic and native
 - Container-runtime policy
-
-### Product surfaces · `standards/rules/product.md`
-- Setup wizard & config panel
-- A game is DRM-free and fully playable solo offline
-- Every product that is operated ships a management backoffice
-- If a user can supply a file, the product accepts an upload
-- A floating assistant where it earns its place — never as decoration
 
 ### Design system · `standards/rules/design.md`
 - Design system
@@ -186,4 +201,13 @@ Project tracking: https://www.notion.so/33759293e35e812f8d14ea4ea23618cf
 - Release & changelog config (canonical)
 - GitHub Actions (reuse first · custom actions centralised · thin workflows)
 - Pre-commit & git hooks (native, via pre-commit.com — never wrapped in make)
+
+### Local AI orchestration & local-first · `standards/rules/ai-orchestration.md`
+- AI orchestration & local-first
 <!-- chrysa:standards:end -->
+
+## Product design contract
+
+Before UI, component, style, navigation or asset work, read [DESIGN.md](DESIGN.md)
+and any product-specific specification it links. Keep the contract and acceptance
+evidence aligned with UI changes. Load it on demand; do not duplicate its tokens here.
