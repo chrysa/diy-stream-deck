@@ -37,6 +37,12 @@ repos:
       - id: python-untyped-raise
         exclude: (^|/)tests?/
       - id: python-dispatch-ladder
+      - id: django-hardcoded-secret
+      - id: ts-hardcoded-secret-detection
+      - id: pii-hardcoded
+        exclude: (^|/)tests?/
+      - id: dockerfile-multi-stage-check
+      - id: dockerfile-non-root-user
     repo: https://github.com/chrysa/pre-commit-tools
     rev: v0.2.0-253
   - hooks:
@@ -129,3 +135,19 @@ repos:
         id: hadolint-docker
         types:
           - file
+  - repo: https://github.com/PyCQA/bandit
+    rev: 1.8.0
+    hooks:
+      - id: bandit
+        args:
+          - -c
+          - pyproject.toml
+        additional_dependencies:
+          - bandit[toml]
+        exclude: (^|/)tests?/
+  - repo: https://github.com/pypa/pip-audit
+    rev: v2.10.1
+    hooks:
+      - id: pip-audit
+        stages:
+          - pre-push
